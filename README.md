@@ -2,7 +2,7 @@
 
 Prehliadačová hra, v ktorej si vyskúšate prácu vodiča bratislavskej električky. Je decembrový podvečer a sneží. Na zastávkach treba presne zastaviť, rešpektovať návestidlá a rýchlostné obmedzenia a dodržať cestovný poriadok.
 
-**▶ Hrať online:** https://fras42.github.io/elektricka/
+**▶ Hrať online:** https://fras42.github.io/elektricka/elektricka-bratislava.html
 
 Celá hra je jeden HTML súbor s čistým JavaScriptom (Canvas 2D, Web Audio). Nepotrebuje inštaláciu, knižnice ani server.
 
@@ -54,10 +54,10 @@ Prudké brzdenie a zrýchľovanie znižujú **komfort cestujúcich**, ktorý sa 
 
 ## Spustenie lokálne
 
-Stačí otvoriť súbor `index.html` (alebo `elektricka-bratislava.html`) v ľubovoľnom modernom prehliadači.
+Stačí otvoriť súbor `elektricka-bratislava.html` v ľubovoľnom modernom prehliadači.
 
 Hlásenie zastávok používa hlasovú syntézu prehliadača. Slovenský hlas funguje len vtedy, ak ho má zariadenie nainštalovaný. Zvuk sa dá vypnúť tlačidlom 🔊.
 
 ## Zverejnenie cez GitHub Pages
 
-V repozitári otvorte **Settings → Pages**, ako zdroj nastavte **Deploy from a branch**, vetvu `main` a priečinok `/ (root)`. Ak sa hlavný súbor volá `index.html`, hra bude na adrese `https://fras42.github.io/elektricka/`.
+V repozitári otvorte **Settings → Pages**, ako zdroj nastavte **Deploy from a branch**, vetvu `main` a priečinok `/ (root)`. Hra potom bude na adrese `https://fras42.github.io/elektricka/elektricka-bratislava.html`.
