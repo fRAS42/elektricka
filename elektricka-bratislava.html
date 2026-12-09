@@ -35,6 +35,7 @@ button:active{transform:translateY(2px);box-shadow:none}
 .card p,.card li{font-size:14px;line-height:1.45}
 kbd{background:#2a3142;border-radius:4px;padding:1px 5px;font-size:12px}
 .big{background:#c8102e;font-size:18px;padding:12px 26px;margin-top:8px}
+.route{display:block;width:100%;text-align:left;margin:8px 0;font-size:15px;line-height:1.35}.route small{font-weight:400;opacity:.85;font-size:13px}
 #snd{position:absolute;left:6px;top:104px;padding:6px 10px;min-width:0;font-size:16px}
 </style>
 </head>
@@ -50,8 +51,9 @@ kbd{background:#2a3142;border-radius:4px;padding:1px 5px;font-size:12px}
   <button id="snd" title="Zvuk">🔊</button>
   <div class="ov" id="start"><div class="card">
    <h1>🚋 Električka Bratislava</h1>
-   <h2>Simulátor vodiča · trasa Karlova Ves → Šafárikovo námestie</h2>
-   <p>Ste vodič električky. Je decembrový podvečer a sneží. Prejdite trasu popri Dunaji pod Hradom až do centra: zastavujte na zastávkach, rešpektujte návestidlá a rýchlosť a dodržte cestovný poriadok.</p>
+   <h2>Simulátor vodiča · vyberte si trasu</h2>
+   <div id="routes"></div>
+   <p>Ste vodič električky. Je decembrový podvečer a sneží. Doveďte električku do cieľa: zastavujte na zastávkach, rešpektujte návestidlá a rýchlosť a dodržte cestovný poriadok.</p>
    <ul>
     <li><b>Jazdič:</b> <kbd>↑</kbd>/<kbd>W</kbd> viac výkonu · <kbd>↓</kbd>/<kbd>S</kbd> brzda (B1–B4)</li>
     <li><b>Dvere:</b> <kbd>D</kbd>: otvoriť len stojac. Kým sú otvorené, trakcia je blokovaná.</li>
@@ -60,8 +62,7 @@ kbd{background:#2a3142;border-radius:4px;padding:1px 5px;font-size:12px}
     <li>Pozor na červenú, rýchlostné obmedzenia a plynulú jazdu (komfort cestujúcich).</li>
    </ul>
    <p style="opacity:.6;font-size:12px">Na mobile odporúčame otočiť telefón na šírku. Trasa je voľne inšpirovaná skutočnými zastávkami.</p>
-   <button class="big" id="go">Štart</button>
-  </div></div>
+     </div></div>
   <div class="ov" id="end" style="display:none"><div class="card" id="endc"></div></div>
  </div>
  <div id="panel">
@@ -77,16 +78,31 @@ kbd{background:#2a3142;border-radius:4px;padding:1px 5px;font-size:12px}
 <script>
 "use strict";
 // ---------- ROUTE ----------
-const STOPS=[['Karlova Ves',0],['Molecova',430],['Botanická záhrada',900],['Riviéra',1430],['Chatam Sófer',1980],['Most SNP',2480],['Nám. Ľ. Štúra',2880],['Šafárikovo nám.',3280]]
- .map(([n,x],i)=>({n,x,wait:3+Math.floor(r1(i*9.1)*10),alight:0}));
-const LIMITS=[{a:560,b:720,v:25},{a:1150,b:1250,v:30},{a:1850,b:2080,v:30},{a:2380,b:2560,v:20}];
-const SIGNALS=[{x:680,off:3},{x:1220,off:12},{x:1720,off:22},{x:2280,off:6},{x:3080,off:16}];
+const ROUTES=[
+ {name:'Karlova Ves → Šafárikovo nám.',line:'4',dest:'ŠAFÁRIKOVO',from:'KARLOVA VES',
+  desc:'Zo sídliska popri Dunaji, pod Hradom, okolo Dómu sv. Martina a popod Most SNP.',
+  stops:[['Karlova Ves',0],['Molecova',430],['Botanická záhrada',900],['Riviéra',1430],['Chatam Sófer',1980],['Most SNP',2480],['Nám. Ľ. Štúra',2880],['Šafárikovo nám.',3280]],
+  limits:[{a:560,b:720,v:25},{a:1150,b:1250,v:30},{a:1850,b:2080,v:30},{a:2380,b:2560,v:20}],
+  signals:[{x:680,off:3},{x:1220,off:12},{x:1720,off:22},{x:2280,off:6},{x:3080,off:16}],
+  curves:[{a:575,b:705,c:-.017},{a:1165,b:1235,c:.011},{a:1870,b:1960,c:.012},{a:1965,b:2060,c:-.009},{a:2390,b:2450,c:.018},{a:2455,b:2530,c:-.016}],
+  zones:[[0,0],[1300,1],[2750,2]],river:[1300,2750],tunnel:null,castle:2230,castleShift:0,spire:2440,ufo:2505},
+ {name:'Riviéra → Kamenné nám. cez Obchodnú',line:'9',dest:'KAMENNÉ NÁM.',from:'KARLOVA VES',
+  desc:'Po nábreží do tunela pod Hradom, na Kapucínsku a potom úzkou Obchodnou ulicou plnou obchodov a vianočných svetiel.',
+  stops:[['Riviéra',0],['Chatam Sófer',520],['Kapucínska',1250],['Poštová',1820],['Námestie SNP',2150],['Kamenné nám.',2450]],
+  limits:[{a:770,b:1110,v:40},{a:1110,b:1200,v:20},{a:1340,b:1900,v:30},{a:2240,b:2320,v:20}],
+  signals:[{x:440,off:5},{x:1165,off:14},{x:1560,off:24},{x:1990,off:9},{x:2330,off:18}],
+  curves:[{a:860,b:1000,c:.004},{a:1120,b:1180,c:-.02},{a:2250,b:2300,c:.018}],
+  zones:[[0,1],[800,3],[1100,2],[1350,4],[1920,2]],river:[-300,795],tunnel:[800,1100],castle:900,castleShift:160,spire:null,ufo:null}
+];
 const DEF_LIM=50, TRAM_LEN=30, DWELL=18, CYC=32, WIRE=5.7;
-const END_X=STOPS[STOPS.length-1].x;
-STOPS[0].arr=-15;STOPS[0].dep=0;
-for(let i=1;i<STOPS.length;i++){const s=STOPS[i];s.arr=Math.round((STOPS[i-1].dep+(s.x-STOPS[i-1].x)/10.5+10)/5)*5;s.dep=s.arr+DWELL;}
+let R,STOPS,LIMITS,SIGNALS,CURVES,END_X;
+function loadRoute(i){R=ROUTES[i];STOPS=R.stops.map(([n,x])=>({n,x,wait:0,alight:0}));LIMITS=R.limits;SIGNALS=R.signals;CURVES=R.curves;END_X=STOPS[STOPS.length-1].x;
+ STOPS[0].arr=-15;STOPS[0].dep=0;
+ for(let i=1;i<STOPS.length;i++){const s=STOPS[i];s.arr=Math.round((STOPS[i-1].dep+(s.x-STOPS[i-1].x)/10.5+10)/5)*5;s.dep=s.arr+DWELL;}}
+loadRoute(0);
 function r1(k){const x=Math.sin(k*127.1+311.7)*43758.5453;return x-Math.floor(x);}
-function zone(P){return P<1300?0:P<2750?1:2;} // 0 sídlisko, 1 nábrežie, 2 staré mesto
+// 0 sídlisko, 1 nábrežie, 2 staré mesto, 3 tunel, 4 Obchodná
+function zone(P){let z=R.zones[0][1];for(const [a,t] of R.zones)if(P>=a)z=t;return z;}
 function sigState(sg,t){const p=((t+sg.off)%CYC+CYC)%CYC;return p<15?'G':p<18?'Y':p<30?'R':'RY';}
 function limitAt(x){let v=DEF_LIM;for(const l of LIMITS)if(x>=l.a&&x-TRAM_LEN<=l.b)v=Math.min(v,l.v);return v;}
 const fmt=t=>{let s=Math.floor(16*3600+40*60+t);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),c=s%60;return`${h}:${String(m).padStart(2,'0')}:${String(c).padStart(2,'0')}`;};
@@ -155,8 +171,12 @@ const LV=[['EB','e',-5],['B4','b',-4],['B3','b',-3],['B2','b',-2],['B1','b',-1],
 lever.innerHTML=LV.map(l=>`<span class="${l[1]}">${l[0]}</span>`).join('');
 LV.forEach((l,i)=>lever.children[i].addEventListener('pointerdown',e=>{e.preventDefault();if(!S.running)return;
  if(l[2]===-5){if(!S.eb)emerg();}else{S.eb=false;S.notch=l[2];if(l[2]>0&&S.doors>0)msg('Dvere otvorené – trakcia blokovaná','#ffd400');}}));
-document.getElementById('go').onclick=()=>{initAudio();if(AC&&AC.state==='suspended')AC.resume();document.getElementById('start').style.display='none';
- S.running=true;msg('Zatvorte dvere a odíďte o '+fmt(STOPS[0].dep),'#ffd400');};
+const rEl=document.getElementById('routes');
+ROUTES.forEach((r,i)=>{const b=document.createElement('button');b.className='big route';b.innerHTML=`🚋 <b>Linka ${r.line}</b> · ${r.name}<br><small>${r.desc}</small>`;b.onclick=()=>startRoute(i);rEl.appendChild(b);});
+function startRoute(i){if(!AC)initAudio();if(AC&&AC.state==='suspended')AC.resume();loadRoute(i);reset();glass=[];
+ document.getElementById('start').style.display='none';document.getElementById('end').style.display='none';msgEl.innerHTML='';
+ S.running=true;msg('Linka '+R.line+' · zatvorte dvere a odíďte o '+fmt(STOPS[0].dep),'#ffd400');}
+function chooseRoute(){document.getElementById('end').style.display='none';document.getElementById('start').style.display='flex';S.running=false;}
 
 // ---------- PHYSICS / LOGIC ----------
 const PA=[0,.35,.65,.95,1.2],BA=[0,.45,.85,1.2,1.5];
@@ -224,7 +244,7 @@ function finish(){if(S.ended)return;S.ended=true;
  <ul><li>Komfort cestujúcich: ${Math.round(S.comfort)} %</li><li>Priemerné meškanie: ${Math.round(avg)} s</li>
  <li>Prechody na červenú: ${S.reds}</li><li>Vynechané zastávky: ${S.missed}</li><li>Čas nad limitom rýchlosti: ${S.overT.toFixed(1)} s</li></ul>
  <p>${stars>=4?'Dopravný podnik vám ďakuje – vzorná jazda!':stars>=3?'Solídna jazda, ešte trochu tréningu.':'Dispečing by chcel s vami hovoriť…'}</p>
- <button class="big" onclick="restart()">Jazdiť znova</button>`;
+ <button class="big" onclick="restart()">Jazdiť znova</button> <button class="big" style="background:#2a3142" onclick="chooseRoute()">Iná trasa</button>`;
  document.getElementById('end').style.display='flex';}
 function restart(){reset();document.getElementById('end').style.display='none';S.running=true;msgEl.innerHTML='';msg('Zatvorte dvere a odíďte o '+fmt(STOPS[0].dep),'#ffd400');}
 
@@ -239,14 +259,14 @@ function drawSide(dt){
  ctx.fillStyle=g;ctx.fillRect(0,0,W,gy);
  // far hills (Malé Karpaty)
  const pfF=.22,fS=s*.35;ctx.fillStyle='#2a2d48';ctx.beginPath();ctx.moveTo(0,gy);
- for(let px=0;px<=W+8;px+=8){const L=S.x*pfF+(px-fx0)/s;const h=26+14*Math.sin(L*.045)+8*Math.sin(L*.13+1)+Math.max(0,1-Math.abs(L-2050*pfF)/30)*12;ctx.lineTo(px,gy-h*fS);}
+ for(let px=0;px<=W+8;px+=8){const L=S.x*pfF+(px-fx0)/s;const h=26+14*Math.sin(L*.045)+8*Math.sin(L*.13+1)+(R.castle?Math.max(0,1-Math.abs(L-R.castle*pfF)/30)*12:0);ctx.lineTo(px,gy-h*fS);}
  ctx.lineTo(W,gy);ctx.fill();
  // landmarks
- drawCastle(sx(2050*pfF,pfF),gy-38*fS,fS);
- drawSpire(sx(2390*pfF,pfF),gy-6*fS,fS);
+ if(R.castle)drawCastle(sx(R.castle*pfF,pfF),gy-38*fS,fS);
+ if(R.spire)drawSpire(sx(R.spire*pfF,pfF),gy-6*fS,fS);
  // river zone (mid)
  const pfM=.55,mS=s*.55;
- const ra=sx(1300*pfM,pfM),rb=sx(2750*pfM,pfM);
+ const ra=R.river?sx(R.river[0]*pfM,pfM):-1,rb=R.river?sx(R.river[1]*pfM,pfM):-1;
  if(rb>0&&ra<W){const a=Math.max(0,ra),b=Math.min(W,rb);
   g=ctx.createLinearGradient(0,gy-10*mS,0,gy);g.addColorStop(0,'#2b3a5a');g.addColorStop(1,'#4b5f86');ctx.fillStyle=g;ctx.fillRect(a,gy-10*mS,b-a,10*mS);
   // Petržalka across river
@@ -255,11 +275,11 @@ function drawSide(dt){
    ctx.fillStyle='rgba(255,220,140,.7)';for(let f=0;f<h-3;f+=4)for(let w=2;w<6*s*.6-2;w+=4)if(r1(k*31+f*7+w)>.6)ctx.fillRect(X+w,gy-10*mS-h+f+2,1.5,1.5);}
   ctx.fillStyle='rgba(255,210,150,.15)';for(let i=0;i<20;i++){const xx=a+((i*97+S.t*8)%(b-a||1));ctx.fillRect(xx,gy-6*mS+(i%5)*mS,12,1.2);}
  }
- drawUFO(sx(2560*pfM,pfM),gy-10*mS,mS);
+ if(R.ufo)drawUFO(sx(R.ufo*pfM,pfM),gy-10*mS,mS);
  // mid buildings
  const SL=14,Lc=S.x*pfM;
  for(let k=Math.floor((Lc-fx0/s)/SL)-1;k<=Math.ceil((Lc+(W-fx0)/s)/SL)+1;k++){
-  const L=k*SL,P=L/pfM,z=zone(P),X=sx(L,pfM);if(z===1)continue;
+  const L=k*SL,P=L/pfM,z=zone(P),X=sx(L,pfM);if(z===1||z===3)continue;
   if(z===0){const h=(22+r1(k)*22)*mS,w=SL*.8*s;const col=['#6b7290','#7d6f86','#6f8790','#8a7f6a'][Math.floor(r1(k+5)*4)];
    ctx.fillStyle=col;ctx.fillRect(X,gy-h,w,h);ctx.fillStyle='rgba(0,0,0,.25)';ctx.fillRect(X+w*.92,gy-h,w*.08,h);
    for(let f=2*mS;f<h-mS;f+=2.9*mS)for(let c=1.2*mS;c<w-mS;c+=2.4*mS){ctx.fillStyle=r1(k*17+f+c*3)>.55?'#ffd98a':'#2b2f44';ctx.fillRect(X+c,gy-h+f,1.3*mS,1.3*mS);}
@@ -275,6 +295,9 @@ function drawSide(dt){
  const X0=S.x-fx0/s-5,X1=S.x+(W-fx0)/s+5,nx=x=>fx0+(x-S.x)*s;
  // trees
  for(let k=Math.floor(X0/37);k<=X1/37;k++){const x=k*37+12;if(zone(x)!==0||r1(k*5.5)<.4)continue;if(STOPS.some(st=>x>st.x-40&&x<st.x+8))continue;drawTree(nx(x),s*(0.8+r1(k)*.5));}
+ // tunnel (side)
+ if(R.tunnel){const a=nx(R.tunnel[0]),b=nx(R.tunnel[1]);if(b>0&&a<W){ctx.fillStyle='#5a554d';ctx.fillRect(a,Y(16),b-a,16*s);ctx.fillStyle='#e9eef3';ctx.fillRect(a,Y(16.3),b-a,.4*s);
+  ctx.fillStyle='#1b1c21';ctx.fillRect(a+.6*s,Y(7),b-a-1.2*s,7*s);for(let x=R.tunnel[0]+6;x<R.tunnel[1];x+=12){const X=nx(x);if(X>-20&&X<W+20)glow(X,Y(5.5),2.5*s,'rgba(255,190,110,.45)');}}}
  // poles + lamps
  for(let k=Math.floor(X0/30);k<=X1/30;k++){const x=k*30+5,X=nx(x);
   ctx.fillStyle='#3d424c';ctx.fillRect(X-.12*s,Y(6.6),.24*s,6.6*s);ctx.fillRect(X-1.6*s,Y(6.4),1.6*s,.12*s);
@@ -376,7 +399,7 @@ function drawTram(fx){const s=scale;
   if(op>0){ctx.fillStyle='#ffe3a0';ctx.fillRect(dc-dw*op/2,Y(2.95),dw*op,2.4*s);ctx.fillStyle='#555';ctx.fillRect(dc-dw*op/2,Y(2.95),.06*s,2.4*s);ctx.fillRect(dc+dw*op/2-.06*s,Y(2.95),.06*s,2.4*s);}
   ctx.strokeStyle='#777';ctx.lineWidth=1;ctx.strokeRect(dc-dw/2,Y(2.95),dw,2.4*s);
   if(i===0){ctx.fillStyle='#14171d';ctx.beginPath();ctx.moveTo(x2-.95*s,Y(3.25));ctx.lineTo(x2-.05*s,Y(2.4));ctx.lineTo(x2-.05*s,Y(1.5));ctx.lineTo(x2-1.1*s,Y(1.5));ctx.fill();
-   ctx.fillStyle='#ff9a1f';ctx.font=`700 ${Math.max(6,.32*s)}px monospace`;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText('4 ŠAFÁRIKOVO',x2-1.2*s,Y(3.25));}
+   ctx.fillStyle='#ff9a1f';ctx.font=`700 ${Math.max(6,.32*s)}px monospace`;ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillText(R.line+' '+R.dest,x2-1.2*s,Y(3.25));}
   ctx.restore();
   ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1;ctx.stroke();
   // snow on roof
@@ -399,7 +422,6 @@ function drawMini(){const w=mm.width/(Math.min(2,devicePixelRatio||1)),h=30;mx.c
 // ================= COCKPIT VIEW =================
 let VIEW='cab';
 function toggleView(){VIEW=VIEW==='cab'?'side':'cab';msg(VIEW==='cab'?'Pohľad z kabíny':'Bočný pohľad');}
-const CURVES=[{a:575,b:705,c:-.017},{a:1165,b:1235,c:.011},{a:1870,b:1960,c:.012},{a:1965,b:2060,c:-.009},{a:2390,b:2450,c:.018},{a:2455,b:2530,c:-.016}];
 function curveAt(d){for(const c of CURVES)if(d>=c.a&&d<c.b)return c.c;return 0;}
 function carsAt(sg,t){const p=((t+sg.off)%CYC+CYC)%CYC,r=[];if(p>=18&&p<30)for(let i=0;i<3;i++){const u=(p-18)-i*3.5;if(u>=0)r.push(-35+u*7);}return r;}
 function oncoming(){const r=[];for(let k=0;k<12;k++){const d=650+k*620-9*(S.t+15);if(d>camD-35&&d<camD+SEG*NSEG)r.push(d);}return r;}
@@ -438,8 +460,8 @@ function drawCab(dt){
  // haze
  g=ctx.createLinearGradient(0,hy-H*.04,0,hy+H*.05);g.addColorStop(0,'rgba(150,120,160,0)');g.addColorStop(.45,'rgba(150,120,160,.3)');g.addColorStop(1,'rgba(150,120,160,0)');ctx.fillStyle=g;ctx.fillRect(0,hy-H*.04,W,H*.09);
  // falling snow
- ctx.fillStyle='rgba(255,255,255,.85)';
- for(const f of snow3){f.z-=S.v*dt;f.y-=1.4*dt;f.x+=Math.sin(S.t+f.z)*.3*dt;
+ ctx.fillStyle='rgba(255,255,255,.85)';const inT=zone(camD+3)===3;
+ for(const f of snow3){if(inT)break;f.z-=S.v*dt;f.y-=1.4*dt;f.x+=Math.sin(S.t+f.z)*.3*dt;
   if(f.z<1.2||f.y<0){f.z=8+Math.random()*45;f.x=(Math.random()-.5)*30;f.y=Math.random()*10;}
   const k=F/f.z,x=cx+f.x*k,y=hy+(CH-f.y)*k;if(y<dashY){ctx.beginPath();ctx.arc(x,y,Math.max(.7,.045*k),0,7);ctx.fill();}}
  drawGlass(dt);
@@ -451,10 +473,10 @@ function groundPass(){
   const a=P(0,0,z1),b=P(0,0,z2);if(b[1]>dashY)continue;
   const alt=(Math.floor(d/4)&1);
   ctx.fillStyle=alt?'#8892a2':'#848e9e';ctx.fillRect(0,b[1],W,a[1]-b[1]+1);
-  flat(-9.5,-4.9,z1,z2,.12,alt?'#aab3bf':'#a5aebb');
+  if(zn===3){flat(-5.6,5,z1,z2,.01,alt?'#3a3b41':'#36373d');}else flat(-9.5,-4.9,z1,z2,.12,alt?'#aab3bf':'#a5aebb');
   if(zn===0){flat(-4.8,1.6,z1,z2,.02,alt?'#dfe6ee':'#d8dfe8');}
   else{flat(-4.8,1.6,z1,z2,.02,alt?'#4c515b':'#484d57');}
-  flat(1.7,6.4,z1,z2,.12,alt?'#aab3bf':'#a5aebb');
+  if(zn!==3)flat(1.7,6.4,z1,z2,.12,alt?'#aab3bf':'#a5aebb');
   if(zn===1){flat(6.6,900,z1,z2,0,alt?'#34466b':'#31426a');
    const r1p=P(6.5,1,z1),r2p=P(6.5,1,z2);ctx.strokeStyle='#2b2f38';ctx.lineWidth=Math.max(1,.06*a[2]);ctx.beginPath();ctx.moveTo(r1p[0],r1p[1]);ctx.lineTo(r2p[0],r2p[1]);ctx.stroke();
    if(i%2===0){const q=P(6.5,0,z1);ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(r1p[0],r1p[1]);ctx.stroke();}
@@ -476,7 +498,7 @@ function gather(){
  for(const side of [-1,1])for(let k=Math.floor(D0/24)-1;k<=D1/24;k++){const d1=k*24,zn=zone(d1+12),r=r1(k*7.3+side*3.1);let b=null;
   if(zn===0){if(r>.2)b={inner:13+r*12,depth:12,d1:d1+3,d2:d1+21,h:15+Math.floor(r1(k*2+side)*10)*3,col:PANEL[Math.floor(r1(k+side*9)*5)]};}
   else if(zn===1){if(side<0)b={inner:10,depth:14,d1:d1+1,d2:d1+23,h:12+Math.floor(r*3)*3,col:OLD[Math.floor(r1(k)*6)],old:1};}
-  else b={inner:side>0?7:10,depth:12,d1:d1,d2:d1+24,h:12+Math.floor(r*3)*3,col:OLD[Math.floor(r1(k*3+side)*6)],old:1};
+  else if(zn===2||zn===4)b={inner:zn===4?(side>0?6.6:8):(side>0?7:10),depth:12,d1:d1,d2:d1+24,h:12+Math.floor(r*3)*3,col:OLD[Math.floor(r1(k*3+side)*6)],old:1,shop:zn===4||r>.6,sg:['#c8102e','#1b4f9c','#2a8a4a','#d4a017','#7b2a8c'][Math.floor(r1(k*5+side)*5)]};
   if(b&&b.d2>D0&&b.d1<D1){b.side=side;O.push({z:Math.max(.8,b.d1-camD)+b.inner*.01,f:()=>drawBld(b)});}}
  // Petržalka across river
  for(let k=Math.floor(D0/70);k<=D1/70+3;k++){const d=k*70;if(zone(d)!==1)continue;const lat=320+r1(k)*160,h=25+r1(k+3)*40;
@@ -489,7 +511,7 @@ function gather(){
    for(let j=0;j<3;j++){const by=p[1]-(1+j*1.3)*k2,w=(2.1-j*.55)*k2;ctx.fillStyle='#1d3a2c';ctx.beginPath();ctx.moveTo(p[0]-w,by);ctx.lineTo(p[0],by-2*k2);ctx.lineTo(p[0]+w,by);ctx.fill();
     ctx.fillStyle='#e9f0f6';ctx.beginPath();ctx.moveTo(p[0]-w*.45,by-1.1*k2);ctx.lineTo(p[0],by-2*k2);ctx.lineTo(p[0]+w*.45,by-1.1*k2);ctx.fill();}});}
  // centre poles
- for(let k=Math.floor(D0/30);k<=D1/30;k++){const d=k*30+5;add(d,()=>{const z=d-camD,b=P(-1.6,0,z),t=P(-1.6,7,z),k2=b[2];
+ for(let k=Math.floor(D0/30);k<=D1/30;k++){const d=k*30+5;if(zone(d)===3)continue;add(d,()=>{const z=d-camD,b=P(-1.6,0,z),t=P(-1.6,7,z),k2=b[2];
   ctx.strokeStyle='#2c3038';ctx.lineWidth=Math.max(1,.22*k2);ctx.beginPath();ctx.moveTo(b[0],b[1]);ctx.lineTo(t[0],t[1]);ctx.stroke();
   const a1=P(0,6.3,z),a2=P(-3.2,6.3,z),m=P(-1.6,6.3,z);ctx.lineWidth=Math.max(1,.08*k2);ctx.beginPath();ctx.moveTo(a1[0],a1[1]);ctx.lineTo(a2[0],a2[1]);
   const w1=P(0,5.7,z),w2=P(-3.2,5.7,z);ctx.moveTo(a1[0],a1[1]);ctx.lineTo(w1[0],w1[1]);ctx.moveTo(a2[0],a2[1]);ctx.lineTo(w2[0],w2[1]);ctx.stroke();
@@ -518,18 +540,40 @@ function gather(){
    ctx.fillStyle='#000';ctx.font=`800 ${Math.max(6,.6*k2)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Z',(s1[0]+s2[0])/2,(s1[1]+s2[1])/2);});
   add(st.x,()=>{const z=st.x-camD,c=P(2,1.75,z),k2=c[2];ctx.fillStyle='#ffd400';ctx.beginPath();ctx.moveTo(c[0],c[1]-.4*k2);ctx.lineTo(c[0]+.35*k2,c[1]);ctx.lineTo(c[0],c[1]+.4*k2);ctx.lineTo(c[0]-.35*k2,c[1]);ctx.fill();});
  });
+ // tunnel
+ if(R.tunnel){const [ta,tb]=R.tunnel;
+  for(let d=Math.max(ta,Math.floor(D0/4)*4);d<Math.min(tb,D1);d+=4){const kk=d/4;add(d,()=>{const za=Math.max(.8,d-camD),zb=d+4-camD;if(zb<.8)return;const c=kk%2?'#2d2c30':'#29282c';
+   wallL(-5.6,za,zb,0,6.6,c);wallL(5,za,zb,0,6.6,c);flat(-5.6,5,za,zb,6.6,kk%2?'#19191d':'#1c1c20');
+   if(kk%3===0&&d-camD>.8){for(const l of [-5.5,4.9]){const q=P(l,5.3,d-camD);glow(q[0],q[1],2.2*q[2],'rgba(255,190,110,.55)');ctx.fillStyle='#ffd9a0';ctx.fillRect(q[0]-.3*q[2],q[1]-.1*q[2],.6*q[2],.2*q[2]);}}});}
+  if(ta-camD>.8)O.push({z:ta-camD-.01,f:()=>{const z=ta-camD;quad(P(-260,0,z),P(-120,34,z),P(120,34,z),P(260,0,z),'#2a2e46');
+   wallZ(-70,-5.6,z,0,22,'#877f72');wallZ(5,70,z,0,22,'#877f72');wallZ(-5.6,5,z,6.6,22,'#877f72');wallZ(-6.3,5.7,z,6.6,7.5,'#6b6459');
+   wallZ(-6.3,-5.6,z,0,7.5,'#6b6459');wallZ(5,5.7,z,0,7.5,'#6b6459');wallZ(-70,70,z,22,22.6,'#e9eef3');for(const l of [-9,8]){const q=P(l,9,z);glow(q[0],q[1],6*q[2],'rgba(255,200,130,.35)');}
+   const t=P(-.3,9.5,z);ctx.fillStyle='#d8d2c4';ctx.font=`700 ${Math.max(6,1.4*t[2])}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('TUNEL',t[0],t[1]);}});}
+ // Obchodná: Christmas lights + shoppers
+ for(let k=Math.floor(D0/20);k<=D1/20;k++){const d=k*20+8;if(zone(d)!==4)continue;
+  add(d,()=>{const z=d-camD;if(z<2)return;const pts=[];for(let j=0;j<=12;j++){const l=-8+14.6*j/12,h=8.2-1.3*Math.sin(Math.PI*j/12);pts.push(P(l,h,z));}
+   ctx.strokeStyle='#222';ctx.lineWidth=1;ctx.beginPath();pts.forEach((q,j)=>j?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
+   pts.forEach((q,j)=>{const c=['#ff4d4d','#ffd84a','#5ad1ff','#7dff9a','#ffffff'][(j+k)%5],on=(Math.floor(S.t*2)+j)%4!==0;if(on)glow(q[0],q[1],Math.max(3,.7*q[2]),c+'aa');
+    ctx.fillStyle=on?c:'#555';ctx.beginPath();ctx.arc(q[0],q[1],Math.max(1,.12*q[2]),0,7);ctx.fill();});
+   const st=P(-.4,6.9,z);ctx.fillStyle='#ffe9a0';ctx.font=`${Math.max(6,.9*st[2])}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';if(k%2===0)ctx.fillText('★',st[0],st[1]);});}
+ for(const side of [-1,1])for(let k=Math.floor(D0/6);k<=D1/6;k++){const base=k*6;const zn=zone(base);if(zn!==4&&zn!==2)continue;if(r1(k*2.7+side)<(zn===4?.35:.7))continue;
+  const lat=side>0?5.3+r1(k)*.9:-(5.4+r1(k)*2),dir=r1(k+9)>.5?1:-1,col=['#a33','#336','#2a6','#c84','#556','#813','#ddd'][Math.floor(r1(k*3+side)*7)];
+  const d=base+((S.t*1.1*dir+r1(k)*6)%6+6)%6;
+  add(d,()=>{const b=P(lat,.12,d-camD),k2=b[2];const sw=Math.sin(S.t*6+k)*.12*k2;ctx.fillStyle='#222';ctx.fillRect(b[0]-.2*k2+sw,b[1]-.75*k2,.15*k2,.75*k2);ctx.fillRect(b[0]+.05*k2-sw,b[1]-.75*k2,.15*k2,.75*k2);
+   ctx.fillStyle=col;ctx.fillRect(b[0]-.26*k2,b[1]-1.65*k2,.52*k2,.95*k2);ctx.fillStyle='#e0b896';ctx.beginPath();ctx.arc(b[0],b[1]-1.85*k2,.19*k2,0,7);ctx.fill();
+   ctx.fillStyle=col;ctx.fillRect(b[0]-.21*k2,b[1]-2.07*k2,.42*k2,.12*k2);if(r1(k*7)>.6){ctx.fillStyle='#e8d3a0';ctx.fillRect(b[0]+.25*k2,b[1]-1.1*k2,.3*k2,.4*k2);}});}
  // oncoming trams
  for(const d of oncoming())O.push({z:Math.max(.8,d-camD),f:()=>drawOnc(d)});
  // landmarks
- add(2230,()=>{const z=2230-camD;if(z<25)return;const k2=F/z;
+ if(R.castle)add(R.castle,()=>{const z=R.castle-camD;if(z<25)return;const k2=F/z;ctx.save();ctx.translate(R.castleShift*k2,0);
   quad(P(-300,0,z),P(-230,24,z),P(-100,36,z),P(-35,0,z),'#2a2e46');
   wallZ(-200,-120,z,35,55,'#e6dfd0');quad(P(-202,55,z),P(-192,63,z),P(-128,63,z),P(-118,55,z),'#a8442f');
   for(const tl of [-205,-127]){wallZ(tl,tl+12,z,35,66,'#e6dfd0');quad(P(tl-1,66,z),P(tl+6,74,z),P(tl+6,74,z),P(tl+13,66,z),'#a8442f');}
   ctx.fillStyle='rgba(255,214,140,.9)';for(let r=0;r<3;r++)for(let c=-190;c<-130;c+=5){const q=P(c,39+r*5,z);ctx.fillRect(q[0],q[1],Math.max(1,1.6*k2),Math.max(1,2.4*k2));}
-  const m=P(-160,50,z);glow(m[0],m[1],70*k2,'rgba(255,230,180,.16)');});
- add(2440,()=>{const z=2440-camD;if(z<15)return;wallZ(-85,-60,z,0,24,'#7e7566');wallZ(-62,-52,z,0,58,'#8b8172');quad(P(-63,58,z),P(-57,84,z),P(-57,84,z),P(-51,58,z),'#4f6b62');
+  const m=P(-160,50,z);glow(m[0],m[1],70*k2,'rgba(255,230,180,.16)');ctx.restore();});
+ if(R.spire)add(R.spire,()=>{const z=R.spire-camD;if(z<15)return;wallZ(-85,-60,z,0,24,'#7e7566');wallZ(-62,-52,z,0,58,'#8b8172');quad(P(-63,58,z),P(-57,84,z),P(-57,84,z),P(-51,58,z),'#4f6b62');
   const c=P(-57,86,z);ctx.fillStyle='#ffd24a';ctx.beginPath();ctx.arc(c[0],c[1],Math.max(1.5,1.6*c[2]),0,7);ctx.fill();});
- add(2505,()=>{const z=2505-camD;const k2=F/z;
+ if(R.ufo)add(R.ufo,()=>{const z=R.ufo-camD;const k2=F/z;
   const pt=P(232,84,z);ctx.strokeStyle='#c9ccd2';ctx.lineWidth=Math.max(1.5,2*k2);ctx.beginPath();for(const l of [214,250]){const q=P(l,0,z);ctx.moveTo(q[0],q[1]);ctx.lineTo(pt[0],pt[1]);}ctx.stroke();
   ctx.lineWidth=Math.max(.6,.3*k2);ctx.strokeStyle='rgba(220,220,230,.75)';ctx.beginPath();const ct=P(232,70,z);for(const l of [190,150,110,70,30,-10]){const q=P(l,10.5,z);ctx.moveTo(ct[0],ct[1]);ctx.lineTo(q[0],q[1]);}ctx.stroke();
   wallZ(-90,420,z,8,10.5,'#454b57');wallZ(-90,420,z,10.5,11.2,'#2d3139');wallZ(-7,-5.5,z,0,8,'#3d424c');wallZ(5.5,7,z,0,8,'#3d424c');
@@ -544,7 +588,11 @@ function sign(d,v,end){const z=d-camD,b=P(2.9,0,z),c=P(2.9,2.4,z),k2=b[2];ctx.fi
 function drawBld(b){const L=b.side*b.inner,Lo=b.side*(b.inner+b.depth),za=Math.max(.8,b.d1-camD),zb=b.d2-camD;if(zb<.8)return;
  wallL(L,za,zb,0,b.h,b.col);ctx.globalAlpha=.25;wallL(L,za,zb,0,b.h,'#101425');ctx.globalAlpha=1;
  wallL(L,za,zb,b.h,b.h+.4,'#eef3f8');
- for(let f=2;f<b.h-1.5;f+=3)for(let c=b.d1+1.5;c<b.d2-1.4;c+=3.2){const zc=c-camD;if(zc<.8||F/zc<1.2)continue;
+ if(b.shop){for(let c=b.d1+.8;c<b.d2-1;c+=4){const zc=c-camD,ze=zc+3.2;if(ze<.8)continue;const z0=Math.max(.8,zc);
+   quad(P(L,.35,z0),P(L,3.1,z0),P(L,3.1,ze),P(L,.35,ze),['#ffe6a8','#fff1d0','#ffd28a','#e8f0ff'][Math.floor(r1(c*.37)*4)]);
+   wallL(L,z0,ze,1.7,1.75,'rgba(60,40,30,.5)');}
+  wallL(L,za,zb,3.3,4.1,b.sg);ctx.globalAlpha=.25;wallL(L,za,zb,3.3,4.1,'#000');ctx.globalAlpha=1;}
+ for(let f=b.shop?5:2;f<b.h-1.5;f+=3)for(let c=b.d1+1.5;c<b.d2-1.4;c+=3.2){const zc=c-camD;if(zc<.8||F/zc<1.2)continue;
   quad(P(L,f,zc),P(L,f+1.6,zc),P(L,f+1.6,zc+1.4),P(L,f,zc+1.4),r1(c*1.7+f*3.1+b.side)>.5?'#ffd27a':'#262a3c');}
  if(b.d1-camD>.8){wallZ(L,Lo,za,0,b.h,b.col);ctx.globalAlpha=.45;wallZ(L,Lo,za,0,b.h,'#0b0e1a');ctx.globalAlpha=1;
   for(let f=2;f<b.h-1.5;f+=3)for(let c=1.5;c<b.depth-1.5;c+=3.2){const l=b.side*(b.inner+c);wallZ(l,l+b.side*1.4,za,f,f+1.6,r1(c*5+f+b.d1)>.55?'#f5c76a':'#20243a');}
@@ -558,11 +606,11 @@ function drawOnc(df){const zf=df-camD,L=-1.95,Lo=-4.45,z1=Math.max(.8,zf),z2=zf+
  wallL(L,z1,z2,.4,3.5,'#e7e2d6');wallL(L,z1,z2,.4,1.3,'#b0142a');wallL(L,z1,z2,1.45,2.9,'#1e2128');wallL(L,z1,z2,1.55,2.8,'rgba(255,220,140,.6)');wallL(L,z1,z2,3.2,3.5,'#b0142a');
  for(const s of [10,20]){if(zf+s>.8)wallL(L-.01,zf+s-.15,zf+s+.15,.5,3.3,'#2a2d33');}
  if(zf>.8){const k2=F/zf;wallZ(Lo,L,zf,.4,3.4,'#e7e2d6');wallZ(Lo,L,zf,.4,1.25,'#b0142a');wallZ(Lo+.2,L-.2,zf,1.5,2.95,'#12151b');wallZ(Lo+.5,L-.5,zf,3.0,3.3,'#000');
-  ctx.fillStyle='#ff9a1f';ctx.font=`700 ${Math.max(5,.25*k2)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';const t=P(-3.2,3.15,zf);ctx.fillText('4 KARLOVA VES',t[0],t[1]);
+  ctx.fillStyle='#ff9a1f';ctx.font=`700 ${Math.max(5,.25*k2)}px monospace`;ctx.textAlign='center';ctx.textBaseline='middle';const t=P(-3.2,3.15,zf);ctx.fillText(R.line+' '+R.from,t[0],t[1]);
   for(const l of [Lo+.35,L-.35]){const p=P(l,.9,zf);glow(p[0],p[1],2.2*k2,'rgba(255,245,210,.7)');ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p[0],p[1],.14*k2,0,7);ctx.fill();}}}
 function drawGlass(dt){
  // flakes sticking to the windshield + wiper
- const spawn=(3+S.v*1.2)*dt;for(let i=0;i<Math.floor(spawn+Math.random());i++)glass.push({x:W*.05+Math.random()*W*.9,y:40+Math.random()*(dashY-40),r:.8+Math.random()*1.8,l:0});
+ const spawn=zone(camD+3)===3?0:(3+S.v*1.2)*dt;for(let i=0;i<Math.floor(spawn+Math.random());i++)glass.push({x:W*.05+Math.random()*W*.9,y:40+Math.random()*(dashY-40),r:.8+Math.random()*1.8,l:0});
  wipT+=dt;const cyc=wipT%3.2,lo=Math.PI+.12,hi=2*Math.PI-.5;wipPrev=wipA;
  wipA=cyc<.7?lo+(hi-lo)*(cyc/.7):cyc<1.4?hi-(hi-lo)*((cyc-.7)/.7):lo;
  const px=W*.56,py=dashY+6,Lw=Math.min(dashY*.95,W*.5),a0=Math.min(wipA,wipPrev),a1=Math.max(wipA,wipPrev);
@@ -638,7 +686,7 @@ function hud(){
  cab.style.display=VIEW==='cab'?'none':'';
  const ns=STOPS[S.next];let delay='';
  if(ns){const ref=S.served===S.next?ns.dep:ns.arr,d=Math.round(S.t-ref);if(S.served!==S.next)delay=d>0?`<span style="color:#ff8a8a">+${d} s</span>`:'načas';else delay=d<0?`odchod o ${-d} s`:'<span style="color:#7dff9a">môžete odísť</span>';}
- tl.innerHTML=`🕓 <b>${fmt(S.t)}</b><br>Linka <b style="color:#ff6b7d">4</b> → Šafárikovo nám.<br>${ns?(S.served===S.next?'⏱ Odchod '+fmt(ns.dep):'⏱ Príchod '+fmt(ns.arr))+' · '+delay:''}`;
+ tl.innerHTML=`🕓 <b>${fmt(S.t)}</b><br>Linka <b style="color:#ff6b7d">${R.line}</b> → ${STOPS[STOPS.length-1].n}<br>${ns?(S.served===S.next?'⏱ Odchod '+fmt(ns.dep):'⏱ Príchod '+fmt(ns.arr))+' · '+delay:''}`;
  tr.innerHTML=`🏆 <b>${Math.round(S.score)}</b><br>😊 komfort ${Math.round(S.comfort)} %<br>👥 ${S.pax} cestujúcich`;
  const kmh=S.v*3.6,lim=limitAt(S.x),over=kmh>lim+3;
  let nxt='';const up=LIMITS.find(l=>l.a>S.x&&l.a-S.x<90);if(up)nxt=` <span style="opacity:.8">▸ ${up.v} o ${Math.round(up.a-S.x)} m</span>`;
